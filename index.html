@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheru AI Video Studio</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px;background:#10131c;
+ color:white;font-family:Arial,sans-serif
+}
+header{text-align:center;padding:20px}
+header h1{color:#ffbd45;font-size:32px}
+.card{
+ background:#202637;padding:18px;
+ border-radius:16px;margin:15px 0
+}
+label{display:block;margin:14px 0 7px}
+textarea,select,input{
+ width:100%;padding:13px;border:0;
+ border-radius:9px;background:#30394d;
+ color:white;font-size:15px
+}
+textarea{height:110px}
+button{
+ width:100%;padding:15px;margin-top:15px;
+ border:0;border-radius:10px;
+ background:#ffb52e;color:#151515;
+ font-size:17px;font-weight:bold
+}
+#preview{
+ width:100%;background:#080a10;
+ border-radius:12px;margin-top:15px
+}
+#status{text-align:center;color:#ffcc66}
+small{color:#bbb}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🦁 SHERU AI</h1>
+<p>Free Video Creator Studio</p>
+</header>
+
+<div class="card">
+<h3>🎬 Create Your Video</h3>
+
+<label>अपना वीडियो प्रॉम्प्ट लिखो</label>
+<textarea id="prompt"
+placeholder="एक सफेद शेर लग्जरी कार में ब्लॉग बना रहा है..."></textarea>
+
+<label>अपनी फोटो अपलोड करो</label>
+<input type="file" id="photo" accept="image/*">
+
+<label>Video Duration</label>
+<select id="duration">
+<option value="5">5 Seconds</option>
+<option value="10">10 Seconds</option>
+<option value="15">15 Seconds</option>
+</select>
+
+<label>Video Format</label>
+<select id="format">
+<option value="portrait">9:16 YouTube Shorts</option>
+<option value="landscape">16:9 YouTube Video</option>
+</select>
+
+<button id="generate">✨ CREATE VIDEO</button>
+<p id="status">अपनी फोटो और प्रॉम्प्ट चुनो।</p>
+<canvas id="preview"></canvas>
+<a id="download" style="display:none;color:#ffca55"
+download="Sheru-AI.webm">⬇ Download Your Video</a>
+</div>
+
+<script>
+let selectedImage=null;
+
+document.getElementById("photo").onchange=e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ const img=new Image();
+ img.onload=()=>selectedImage=img;
+ img.src=URL.createObjectURL(file);
+};
+
+document.getElementById("generate").onclick=async()=>{
+ const prompt=document.getElementById("prompt").value;
+ const duration=Number(document.getElementById("duration").value);
+ const status=document.getElementById("status");
+ const btn=document.getElementById("generate");
+
+ if(!selectedImage){
+  alert("पहले एक फोटो अपलोड करो!");
+  return;
+ }
+ if(!prompt.trim()){
+  alert("पहले वीडियो प्रॉम्प्ट लिखो!");
+  return;
+ }
+
+ const canvas=document.getElementById("preview");
+ const ctx=canvas.getContext("2d");
+ const portrait=document.getElementById("format").value==="portrait";
+
+ canvas.width=portrait?720:1280;
+ canvas.height=portrait?1280:720;
+
+ if(!window.MediaRecorder){
+  status.textContent="इस ब्राउज़र में वीडियो रिकॉर्डिंग उपलब्ध नहीं है।";
+  return;
+ }
+
+ const stream=canvas.captureStream(30);
+ let mime="video/webm;codecs=vp8";
+ if(!MediaRecorder.isTypeSupported(mime))mime="video/webm";
+
+ const recorder=new MediaRecorder(stream,{mimeType:mime});
+ const chunks=[];
+
+ recorder.ondataavailable=e=>{
+  if(e.data.size)chunks.push(e.data);
+ };
+
+ recorder.onstop=()=>{
+  const blob=new Blob(chunks,{type:"video/webm"});
+  const url=URL.createObjectURL(blob);
+  const link=document.getElementById("download");
+  link.href=url;
+  link.style.display="block";
+  status.textContent="वीडियो तैयार है! नीचे Download दबाओ।";
+  btn.disabled=false;
+  btn.textContent="✨ CREATE VIDEO";
+ };
+
+ btn.disabled=true;
+ btn.textContent="वीडियो बन रहा है...";
+ status.textContent="वीडियो तैयार हो रहा है...";
+
+ recorder.start();
+
+ const start=performance.now();
+ const total=duration*1000;
+
+ function draw(now){
+  const progress=Math.min((now-start)/total,1);
+  const w=canvas.width,h=canvas.height;
+  const scale=1+progress*0.15;
+  const iw=selectedImage.width;
+  const ih=selectedImage.height;
+  const cover=Math.max(w/iw,h/ih)*scale;
+  const dw=iw*cover,dh=ih*cover;
+  const x=(w-dw)/2;
+  const y=(h-dh)/2;
+
+  ctx.fillStyle="#080a10";
+  ctx.fillRect(0,0,w,h);
+  ctx.drawImage(selectedImage,x,y,dw,dh);
+
+  ctx.fillStyle="rgba(0,0,0,0.55)";
+  ctx.fillRect(0,h-125,w,125);
+  ctx.fillStyle="white";
+  ctx.font="bold 28px Arial";
+  ctx.fillText("SHERU AI",25,h-75);
+  ctx.font="18px Arial";
+  ctx.fillText("AI VIDEO CREATOR",25,h-40);
+
+  if(progress<1){
+   requestAnimationFrame(draw);
+  }else{
+   recorder.stop();
+   stream.getTracks().forEach(t=>t.stop());
+  }
+ }
+ requestAnimationFrame(draw);
+};
+</script>
+</body>
+</html>
