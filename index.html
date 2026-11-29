@@ -193,7 +193,9 @@ if (audioEl) audioEl.play();
    requestAnimationFrame(draw);
   }else{
    recorder.stop();
-   stream.getTracks().forEach(t=>t.stop());
+  recorder.stop();
+if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+ stream.getTracks().forEach(t=>t.stop());
   }
  }
  requestAnimationFrame(draw);
