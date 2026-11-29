@@ -117,9 +117,25 @@ document.getElementById("generate").onclick=async()=>{
   return;
  }
 
- const stream=canvas.captureStream(30);
- let mime="video/webm;codecs=vp8";
- if(!MediaRecorder.isTypeSupported(mime))mime="video/webm";
+ const stream = canvas.captureStream(30);
+const audioInput = document.getElementById("audioFile");
+let audioEl = null;
+
+if (audioInput && audioInput.files.length > 0) {
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  audioEl = new Audio(URL.createObjectURL(audioInput.files[0]));
+  const source = audioCtx.createMediaElementSource(audioEl);
+  const dest = audioCtx.createMediaStreamDestination();
+  source.connect(dest);
+  source.connect(audioCtx.destination);
+  dest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+}
+
+let mime = "video/webm;codecs=vp8,opus";
+if (!MediaRecorder.isTypeSupported(mime)) mime = "video/webm";
+
+const recorder = new MediaRecorder(stream, { mimeType: mime });
+
 
  const recorder=new MediaRecorder(stream,{mimeType:mime});
  const chunks=[];
